@@ -1,0 +1,4 @@
+astrapy
+python-dotenv
+requests
+streamlit
