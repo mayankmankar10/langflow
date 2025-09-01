@@ -9,7 +9,6 @@ load_dotenv()
 
 BASE_API_URL = "https://api.langflow.astra.datastax.com"
 LANGFLOW_ID = "f6f4a628-5ca3-49b9-bd0e-270a6175cb0a"   # your workspace/project ID
-APPLICATION_TOKEN = os.getenv("LANGFLOW_TOKEN")
 
 
 def dict_to_string(obj, level=0):
@@ -43,10 +42,17 @@ def ask_ai(profile, question):
         "TextInput-mkjLh": {
             "input_value": dict_to_string(profile)
         },
-        # if you want to send question separately, add another TextInput node ID here
+        "AstraDB-EvMVE": {
+            "api_endpoint": os.getenv("ASTRA_ENDPOINT"),
+            "collection_name": "notes"
+        },
+
+        "TextInput-EqyyN": {
+            "input_value": question
+        }
     }
 
-    return run_flow(api_url, "", tweaks=tweaks)  # Empty message when using tweaks
+    return run_flow(api_url, "", tweaks=tweaks)
 
 
 def get_macros(profile, goals):
@@ -80,10 +86,10 @@ def run_flow(api_url: str,
              message: str,
              output_type: str = "text",
              input_type: str = "text",
-             tweaks: Optional[dict] = None,
-             application_token: Optional[str] = APPLICATION_TOKEN) -> dict:
+             tweaks: Optional[dict] = None) -> dict:
     """Generic runner for LangFlow API calls."""
     
+    application_token = os.getenv("LANGFLOW_TOKEN")
     # Validate required parameters
     if not application_token:
         raise ValueError("LANGFLOW_TOKEN is required but not found in environment variables")
@@ -96,26 +102,18 @@ def run_flow(api_url: str,
     # Only include input_value if we're not using tweaks and message is not empty
     if tweaks:
         payload["tweaks"] = tweaks
+        print(f"Tweaks: {json.dumps(tweaks, indent=2)}")
     elif message:  # Only add input_value if message is not empty
         payload["input_value"] = message
 
     headers = {
         "Content-Type": "application/json",
+        "x-application-id": LANGFLOW_ID,
         "Authorization": f"Bearer {application_token}"
     }
 
     try:
-        response = requests.post(api_url, json=payload, headers=headers)
-        
-        # Print debug information for troubleshooting
-        print(f"Request URL: {api_url}")
-        print(f"Request payload: {json.dumps(payload, indent=2)}")
-        print(f"Response status: {response.status_code}")
-        print(f"Response headers: {dict(response.headers)}")
-        
-        if response.status_code != 200:
-            print(f"Response content: {response.text}")
-        
+        response = requests.post(api_url, json=payload, headers=headers, timeout=60)
         response.raise_for_status()
         
         result = response.json()
@@ -131,8 +129,8 @@ def run_flow(api_url: str,
                     if "outputs" in first_output:
                         output_data = first_output["outputs"]
                         if output_data and len(output_data) > 0:
-                            # Try to get the text content
-                            text_output = output_data[0].get("results", {}).get("message", {}).get("text", "")
+                            # Try to get the text content from the new response structure
+                            text_output = output_data[0].get("outputs", {}).get("text", {}).get("message", "")
                             if text_output:
                                 try:
                                     # Try to parse as JSON if it looks like JSON
@@ -146,9 +144,6 @@ def run_flow(api_url: str,
         return result
         
     except requests.exceptions.HTTPError as e:
-        print(f"HTTP Error: {e}")
-        print(f"Response content: {e.response.text if e.response else 'No response'}")
         raise
     except Exception as e:
-        print(f"Unexpected error: {e}")
         raise

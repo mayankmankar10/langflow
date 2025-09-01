@@ -1358,7 +1358,7 @@
                 "trace_as_input": true,
                 "trace_as_metadata": true,
                 "type": "str",
-                "value": "male, 75kg, 175cm, very active, goals: fat loss"
+                "value": ""
               }
             },
             "tool_mode": false
@@ -2598,7 +2598,7 @@
                 "options_metadata": [
                   {
                     "api_endpoint": "https://11fb0850-7a71-4c89-991f-050c63db2a16-us-east-2.apps.astra.datastax.com",
-                    "collections": 1,
+                    "collections": 2,
                     "org_id": "5806d893-d873-44c8-b33d-a0e084d25a10",
                     "status": null
                   }
@@ -3217,7 +3217,7 @@
                 "show": true,
                 "title_case": false,
                 "type": "str",
-                "value": "Api_Key"
+                "value": "OPENAI_API_KEY"
               },
               "openai_api_type": {
                 "_input_type": "MessageTextInput",
@@ -3639,7 +3639,7 @@
             "conditional_paths": [],
             "custom_fields": {},
             "description": "Get text inputs from the Playground.",
-            "display_name": "Text Input",
+            "display_name": "Question",
             "documentation": "",
             "edited": false,
             "field_order": [
@@ -3713,7 +3713,7 @@
                 "trace_as_input": true,
                 "trace_as_metadata": true,
                 "type": "str",
-                "value": "How many calories should I eat to lose 1 kg per week my current weight is 75 kg i am a 175cm tall male?"
+                "value": ""
               }
             },
             "tool_mode": false

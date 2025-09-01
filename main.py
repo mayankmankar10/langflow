@@ -1,7 +1,14 @@
 import streamlit as st
+from dotenv import load_dotenv
 from ai import ask_ai, get_macros
 from profiles import create_profile, get_notes, get_profile
-from form_submit import update_personal_info, add_note, delete_note
+from form_submit import (
+    update_goals,
+    update_general_info,
+    update_nutrition,
+    add_note,
+    delete_note,
+)
 
 st.title("Personal Fitness Tool")
 
@@ -54,9 +61,8 @@ def personal_data_form():
         if personal_data_submit:
             if all([name, age, weight, height, gender, activity_level]):
                 with st.spinner():
-                    st.session_state.profile = update_personal_info(
+                    st.session_state.profile = update_general_info(
                         profile,
-                        "general",
                         name=name,
                         weight=weight,
                         height=height,
@@ -84,9 +90,7 @@ def goals_form():
         if goals_submit:
             if goals:
                 with st.spinner():
-                    st.session_state.profile = update_personal_info(
-                        profile, "goals", goals=goals
-                    )
+                    st.session_state.profile = update_goals(profile, goals)
                     st.success("Goals updated")
             else:
                 st.warning("Please select at least one goal.")
@@ -102,26 +106,28 @@ def macros():
             # Ensure we have the required data
             general_data = profile.get("general")
             goals_data = profile.get("goals")
-            
+
             if not general_data:
                 nutrition.error("Please fill in your personal data first.")
                 return
-            
+
             if not goals_data:
                 nutrition.warning("No goals set. Using default goal: Muscle Gain")
                 goals_data = ["Muscle Gain"]
-            
+
             with st.spinner("Generating macros with AI..."):
                 result = get_macros(general_data, goals_data)
-                
+
                 # Validate the result
-                if isinstance(result, dict) and any(key in result for key in ["calories", "protein", "fat", "carbs"]):
+                if isinstance(result, dict) and any(
+                    key in result for key in ["calories", "protein", "fat", "carbs"]
+                ):
                     profile["nutrition"] = result
                     st.session_state.profile = profile
                     nutrition.success("AI has generated the results.")
                 else:
                     nutrition.error(f"Unexpected response format: {result}")
-                    
+
         except ValueError as e:
             nutrition.error(f"Data validation error: {str(e)}")
         except Exception as e:
@@ -160,15 +166,15 @@ def macros():
 
         if st.form_submit_button("Save"):
             with st.spinner():
-                st.session_state.profile = update_personal_info(
+                st.session_state.profile = update_nutrition(
                     profile,
-                    "nutrition",
                     protein=protein,
                     calories=calories,
                     fat=fat,
                     carbs=carbs,
                 )
                 st.success("Information saved")
+
 
 @st.fragment()
 def notes():
@@ -182,7 +188,7 @@ def notes():
                 delete_note(note.get("_id"))
                 st.session_state.notes.pop(i)
                 st.rerun()
-    
+
     new_note = st.text_input("Add a new note: ")
     if st.button("Add Note"):
         if new_note:
@@ -190,16 +196,25 @@ def notes():
             st.session_state.notes.append(note)
             st.rerun()
 
+
 @st.fragment()
 def ask_ai_func():
-    st.subheader('Ask AI')
+    st.subheader("Ask AI")
     user_question = st.text_input("Ask AI a question: ")
     if st.button("Ask AI"):
         with st.spinner():
-            result = ask_ai(st.session_state.profile, user_question)
-            st.write(result)
+            try:
+                result = ask_ai(st.session_state.profile, user_question)
+                st.write(result)
+            except Exception as e:
+                st.error(
+                    "An error occurred while communicating with the AI service. Please try again later."
+                )
+                st.error(f"Error details: {e}")
+
 
 def forms():
+    load_dotenv()
     if "profile" not in st.session_state:
         profile_id = 1
         profile = get_profile(profile_id)

@@ -44,9 +44,6 @@ To run this project, you need to have Python and the required packages installed
     ```bash
     streamlit run main.py
     ```
-
-    *TODO: A `requirements.txt` file is missing. The user should be prompted to create one based on the imports in the Python files.*
-
 ## Development Conventions
 
 *   The code follows a modular structure, with different functionalities separated into different files.
